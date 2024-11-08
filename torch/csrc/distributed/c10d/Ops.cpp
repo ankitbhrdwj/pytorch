@@ -22,7 +22,7 @@ TORCH_LIBRARY(c10d, m) {
   m.def(
       "broadcast_(Tensor[] tensors, __torch__.torch.classes.c10d.ProcessGroup process_group, int root_rank, int root_tensor, bool async_op=True, int timeout=-1) -> (Tensor[], __torch__.torch.classes.c10d.Work)");
   m.def(
-      "allreduce_(Tensor[] tensors, __torch__.torch.classes.c10d.ProcessGroup process_group, __torch__.torch.classes.c10d.ReduceOp reduce_op, Tensor? sparse_indices, bool async_op=True, int timeout=-1) -> (Tensor[], __torch__.torch.classes.c10d.Work)");
+      "allreduce_(Tensor[] tensors, __torch__.torch.classes.c10d.ProcessGroup process_group, __torch__.torch.classes.c10d.ReduceOp reduce_op, Tensor? sparse_indices, bool async_op=True, int timeout=-1, int tag=-1) -> (Tensor[], __torch__.torch.classes.c10d.Work)");
   m.def(
       "allreduce_coalesced_(Tensor[] tensors, __torch__.torch.classes.c10d.ProcessGroup process_group, __torch__.torch.classes.c10d.ReduceOp reduce_op, bool async_op=True, int timeout=-1) -> __torch__.torch.classes.c10d.Work");
   m.def(
@@ -215,7 +215,8 @@ IMPL_BROADCAST(PrivateUse1)
           const c10::intrusive_ptr<ReduceOp>& reduce_op,                  \
           const std::optional<at::Tensor>& sparse_indices,                \
           bool asyncOp,                                                   \
-          int64_t timeout) {                                              \
+          int64_t timeout,                                                \
+          int64_t tag) {                                                  \
     auto tensor_vec = tensors.vec();                                      \
     auto hook_op_id = process_group->firePreHook(                         \
         HookOpName::ALLREDUCE, asyncOp, -1, tensor_vec);                  \
@@ -225,7 +226,8 @@ IMPL_BROADCAST(PrivateUse1)
                         AllreduceOptions{                                 \
                             *reduce_op.get(),                             \
                             std::chrono::milliseconds(timeout),           \
-                            asyncOp});                                    \
+                            asyncOp,                                      \
+                            static_cast<int>(tag)});                      \
     process_group->firePostHook(                                          \
         HookOpName::ALLREDUCE, asyncOp, hook_op_id, work);                \
     return std::tuple<std::vector<at::Tensor>, c10::intrusive_ptr<Work>>( \
@@ -665,7 +667,8 @@ allreduce_sparse_cuda_(
     const c10::intrusive_ptr<ReduceOp>& reduce_op,
     const std::optional<at::Tensor>& sparse_indices,
     bool asyncOp,
-    int64_t timeout) {
+    int64_t timeout,
+    int64_t tag) {
   auto tensor_vec = tensors.vec();
   auto hook_op_id = process_group->firePreHook(
       HookOpName::ALLREDUCE, asyncOp, -1, tensor_vec);
@@ -676,6 +679,7 @@ allreduce_sparse_cuda_(
                           .reduceOp = *reduce_op,
                           .timeout = std::chrono::milliseconds(timeout),
                           .asyncOp = asyncOp,
+                          .tag = static_cast<int>(tag),
                           .sparseIndices = sparse_indices});
 
   process_group->firePostHook(HookOpName::ALLREDUCE, asyncOp, hook_op_id, work);
