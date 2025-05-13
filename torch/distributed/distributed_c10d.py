@@ -3802,6 +3802,7 @@ def all_reduce(
     op: _ReduceOp = ReduceOp.SUM,
     group: ProcessGroup | None = None,
     async_op: bool = False,
+    tag: bool = False,
 ) -> Work | None:
     """
     Reduces the tensor data across all machines in a way that all get the final result.
@@ -3879,6 +3880,9 @@ def all_reduce(
     opts = AllreduceOptions()
     opts.reduceOp = op
     opts.asyncOp = async_op
+    if tag:
+        opts.tag = 1
+
     if group is None:
         group = _get_default_group()
 

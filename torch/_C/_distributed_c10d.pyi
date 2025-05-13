@@ -163,6 +163,7 @@ class AllreduceOptions:
     reduceOp: ReduceOp | ReduceOp.RedOpType
     timeout: timedelta
     asyncOp: bool
+    tag: int
     sparseIndices: Tensor | None
 
 class AllreduceCoalescedOptions(AllreduceOptions): ...
